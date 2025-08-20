@@ -41,17 +41,6 @@ module.exports = (sequelize, DataTypes) => {
     timestamps: true,
     createdAt: 'created_at',
     updatedAt: 'updated_at',
-    indexes: [
-      {
-        fields: ['post_id']
-      },
-      {
-        fields: ['author_id']
-      },
-      {
-        fields: ['created_at']
-      }
-    ]
   });
 
   Comment.associate = function(models) {

@@ -21,6 +21,11 @@ module.exports = {
         type: Sequelize.ENUM('user', 'admin'),
         defaultValue: 'user'
       },
+      nonce: {
+        type: Sequelize.STRING,
+        allowNull: false,
+        defaultValue: () => Math.floor(Math.random() * 1000000).toString()
+      },
       created_at: {
         allowNull: false,
         type: Sequelize.DATE,

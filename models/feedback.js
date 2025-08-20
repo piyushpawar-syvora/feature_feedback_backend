@@ -21,36 +21,24 @@ module.exports = (sequelize,DataTypes) =>{
         notEmpty: true
       }
     },
-     attachments:{
-        type: DataTypes.STRING,
-        allowNull:true
-     },
      status: {
       type: DataTypes.ENUM('under_review', 'planned', 'in_progress', 'complete', 'rejected'),
       defaultValue: 'under_review'
-     }
+     },
+     authorId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'author_id',
+      references: {
+        model: 'users',
+        key: 'id'
+      }
+    }
     },{
     tableName: 'feedback_posts',
     timestamps: true,
     createdAt: 'created_at',
     updatedAt: 'updated_at',
-    // indexes: [
-    //   {
-    //     fields: ['author_id']
-    //   },
-    //   {
-    //     fields: ['status']
-    //   },
-    //   {
-    //     fields: ['created_at']
-    //   },
-    //   {
-    //     fields: ['status', 'created_at']
-    //   },
-    //   {
-    //     fields: ['is_featured']
-    //   }
-    // ]
   });
 
     FeedbackPost.associate = function(models){ 
@@ -67,6 +55,11 @@ module.exports = (sequelize,DataTypes) =>{
     FeedbackPost.hasMany(models.Comment, {
       foreignKey: 'postId',
       as: 'comments'
+    });
+
+    FeedbackPost.hasMany(models.Attachment, {
+      foreignKey: 'postId',
+      as: 'attachments'
     });
 }
     return FeedbackPost;

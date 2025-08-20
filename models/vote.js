@@ -8,7 +8,6 @@ module.exports = (sequelize, DataTypes) => {
     userId: {
       type: DataTypes.UUID,
       allowNull: false,
-      field: 'user_id',
       references: {
         model: 'users',
         key: 'id'
@@ -17,7 +16,6 @@ module.exports = (sequelize, DataTypes) => {
     postId: {
       type: DataTypes.UUID,
       allowNull: false,
-      field: 'post_id',
       references: {
         model: 'feedback_posts',
         key: 'id'
@@ -31,15 +29,12 @@ module.exports = (sequelize, DataTypes) => {
     indexes: [
       {
         unique: true,
-        fields: ['user_id', 'post_id']
+        fields: ['userId', 'postId']
       },
-      {
-        fields: ['post_id']
-      },
-      {
-        fields: ['user_id']
-      }
+      { fields: ['postId'] },
+      { fields: ['userId'] }
     ]
+
   });
 
   Vote.associate = function(models) {
