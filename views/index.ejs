@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Feedback System Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1, h2 { margin-top: 20px; }
+    .post, .comment { border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; }
+    button { margin-top: 5px; }
+    input, textarea { width: 100%; padding: 5px; margin: 5px 0; }
+  </style>
+</head>
+<body>
+  <h1>Feedback System Dashboard</h1>
+
+  <!-- Wallet Login -->
+  <h2>Connect Wallet</h2>
+  <button id="connectWallet">Connect Wallet</button>
+  <p id="walletAddress">Not connected</p>
+
+  <!-- Add Feedback -->
+  <h2>Add Feedback Post</h2>
+  <form id="feedbackForm">
+    <input type="text" name="title" placeholder="Title" required />
+    <textarea name="description" placeholder="Description" required></textarea>
+    <button type="submit">Add Feedback</button>
+  </form>
+
+  <!-- Feedback Posts -->
+  <h2>All Feedback Posts</h2>
+  <div id="postsContainer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/ethers/dist/ethers.min.js"></script>
+  <script>
+    let userAddress = null;
+
+    // ✅ Connect wallet
+    async function connectWallet() {
+      if (window.ethereum) {
+        try {
+          const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+          userAddress = accounts[0];
+          document.getElementById('walletAddress').innerText = "Connected: " + userAddress;
+        } catch (err) {
+          console.error(err);
+        }
+      } else {
+        alert('Please install MetaMask!');
+      }
+    }
+    document.getElementById('connectWallet').addEventListener('click', connectWallet);
+
+    // ✅ Fetch and display posts
+    async function loadPosts() {
+      const res = await fetch('/feedback');
+      const data = await res.json();
+      const container = document.getElementById('postsContainer');
+      container.innerHTML = '';
+
+      data.data.posts.forEach(post => {
+        const div = document.createElement('div');
+        div.className = 'post';
+        div.innerHTML = `
+          <h3>${post.title}</h3>
+          <p>${post.description}</p>
+          <p>Status: ${post.status || 'N/A'} | Votes: ${post.votesCount || 0}</p>
+          <button onclick="votePost(${post.id})">Vote</button>
+          <button onclick="deletePost(${post.id})">Delete Post</button>
+          <h4>Comments</h4>
+          <div id="comments-${post.id}"></div>
+          <form onsubmit="addComment(event, ${post.id})">
+            <textarea name="content" placeholder="Add a comment..." required></textarea>
+            <button type="submit">Add Comment</button>
+          </form>
+        `;
+        container.appendChild(div);
+        loadComments(post.id);
+      });
+    }
+
+    // ✅ Load comments
+    async function loadComments(postId) {
+      const res = await fetch(`/comments/${postId}`);
+      const data = await res.json();
+      const container = document.getElementById(`comments-${postId}`);
+      container.innerHTML = '';
+      data.data.comments.forEach(comment => {
+        const div = document.createElement('div');
+        div.className = 'comment';
+        div.innerHTML = `
+          <p>${comment.content}</p>
+          <button onclick="deleteComment(${comment.id})">Delete Comment</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // ✅ Add feedback
+    document.getElementById('feedbackForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!userAddress) return alert('Connect your wallet first!');
+      const title = e.target.title.value;
+      const description = e.target.description.value;
+
+      const res = await fetch('/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-wallet-address': userAddress },
+        body: JSON.stringify({ title, description })
+      });
+      const data = await res.json();
+      alert(data.success ? "Feedback added!" : "Error: " + data.error.message);
+      e.target.reset();
+      loadPosts();
+    });
+
+    // ✅ Add comment
+    async function addComment(e, postId) {
+      e.preventDefault();
+      if (!userAddress) return alert('Connect your wallet first!');
+      const content = e.target.content.value;
+      const res = await fetch(`/comments/${postId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-wallet-address': userAddress },
+        body: JSON.stringify({ content })
+      });
+      const data = await res.json();
+      alert(data.success ? "Comment added!" : "Error: " + data.error.message);
+      e.target.reset();
+      loadComments(postId);
+    }
+
+    // ✅ Vote
+    async function votePost(postId) {
+      if (!userAddress) return alert('Connect your wallet first!');
+      const res = await fetch(`/feedback/${postId}/vote`, {
+        method: 'POST',
+        headers: { 'x-wallet-address': userAddress }
+      });
+      const data = await res.json();
+      alert(data.success ? "Voted!" : "Error: " + data.error.message);
+      loadPosts();
+    }
+
+    // ✅ Delete post
+    async function deletePost(postId) {
+      if (!userAddress) return alert('Connect your wallet first!');
+      const res = await fetch(`/feedback/${postId}`, {
+        method: 'DELETE',
+        headers: { 'x-wallet-address': userAddress }
+      });
+      const data = await res.json();
+      alert(data.success ? "Post deleted!" : "Error: " + data.error.message);
+      loadPosts();
+    }
+
+    // ✅ Delete comment
+    async function deleteComment(commentId) {
+      if (!userAddress) return alert('Connect your wallet first!');
+      const res = await fetch(`/comments/${commentId}`, {
+        method: 'DELETE',
+        headers: { 'x-wallet-address': userAddress }
+      });
+      const data = await res.json();
+      alert(data.success ? "Comment deleted!" : "Error: " + data.error.message);
+      loadPosts();
+    }
+
+    // ✅ Load posts on page load
+    loadPosts();
+  </script>
+</body>
+</html>
